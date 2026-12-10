@@ -17,6 +17,30 @@ st.set_page_config(page_title="İstanbul Transit Crowd Predictor",
                    page_icon="🚌", layout="wide")
 sns.set_theme(style="whitegrid")   # one clean style for all charts
 
+# One colour scheme for the whole app
+PRIMARY = "#0F6E8C"
+CROWD_COLORS = {"Quiet": "#2E9E6A", "Normal": "#E8B830", "Crowded": "#D9534F"}
+ICONS = {"Quiet": "🟢", "Normal": "🟡", "Crowded": "🔴"}
+
+# Small CSS for a cleaner look (banner, cards, tabs)
+st.markdown("""
+<style>
+.hero {background: linear-gradient(120deg, #0F6E8C 0%, #12436B 100%);
+       color: white; padding: 1.6rem 2rem; border-radius: 16px; margin-bottom: 1rem;}
+.hero h1 {color: white; margin: 0; font-size: 2.1rem;}
+.hero p {color: #DCEFF5; margin: .4rem 0 0 0; font-size: 1.05rem;}
+div[data-testid="stMetric"] {background: #F1F6F8; border: 1px solid #DCE8ED;
+       border-radius: 12px; padding: .8rem 1rem;}
+.stTabs [data-baseweb="tab-list"] {gap: .4rem;}
+.stTabs [data-baseweb="tab"] {background: #F1F6F8; border-radius: 10px 10px 0 0;
+       padding: .5rem 1rem; font-weight: 600;}
+.stTabs [aria-selected="true"] {background: #0F6E8C; color: white !important;}
+.result-card {padding: 1.2rem 1.5rem; border-radius: 14px; color: white;
+       font-size: 1.5rem; font-weight: 700; margin: .5rem 0;}
+.result-card span {display: block; font-size: 1rem; font-weight: 400; opacity: .9;}
+</style>
+""", unsafe_allow_html=True)
+
 
 # Load the data only once and keep it in memory (cache) -> the app stays fast
 DATA_FILE = "data/ibb_crowd.csv"
@@ -73,11 +97,13 @@ def train_model(X_train, y_train, features):
 
 df = load_data(os.path.getmtime(DATA_FILE))
 
-st.title("🚌 İstanbul Public Transport Crowd Predictor")
-st.markdown("##### Will a bus, metro, tram or ferry line be 🟢 **Quiet**, 🟡 **Normal** "
-            "or 🔴 **Crowded** on a given day and hour?")
-st.caption("A machine-learning app built on İBB open data · Programming for Data Science "
-           "Term Project · İstanbul University, MIS")
+st.markdown("""
+<div class="hero">
+  <h1>🚌 İstanbul Public Transport Crowd Predictor</h1>
+  <p>Will a bus, metro, tram or ferry line be 🟢 Quiet, 🟡 Normal or 🔴 Crowded
+  on a given day and hour? · A machine-learning app built on İBB open data</p>
+</div>
+""", unsafe_allow_html=True)
 
 # Train the model once (cached) so its results can be shown in the sidebar on every tab
 X_train, X_test, y_train, y_test = split_data(df)
@@ -120,7 +146,7 @@ with st.sidebar:
                 "6. **Prediction**: try it yourself!")
 
     st.header("ℹ️ About")
-    st.markdown("**Author:** Ayman  \n"
+    st.markdown("**Author:** Ayman Ramadan  \n"
                 "**Course:** Programming for Data Science (YBSB3003)  \n"
                 "**University:** İstanbul University, MIS  \n"
                 "**Data:** [İBB Open Data Portal – Hourly Public Transport]"
@@ -128,8 +154,8 @@ with st.sidebar:
 
 # One tab per step of the workflow
 tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
-    "1 · Data Overview", "2 · Visualization", "3 · Pre-processing",
-    "4 · Feature Importance", "5 · Model", "6 · Prediction"])
+    "📋 1 · Data Overview", "📊 2 · Visualization", "🧹 3 · Pre-processing",
+    "⭐ 4 · Feature Importance", "🤖 5 · Model", "🔮 6 · Prediction"])
 
 with tab1:
     st.header("Data Overview")
@@ -199,7 +225,13 @@ This app predicts the **crowd level** of a line for a given **day and hour**.
         st.dataframe(pd.DataFrame({"count": counts,
                                    "share (%)": (counts / len(df) * 100).round(1)}))
     with c2:
-        st.bar_chart(counts)
+        fig, ax = plt.subplots(figsize=(6, 2.8))
+        sns.barplot(x=counts.index, y=counts.values, hue=counts.index,
+                    palette=CROWD_COLORS, legend=False, ax=ax)
+        ax.set_title("Number of line-hours per crowd level")
+        ax.set_xlabel("Crowd level (target)")
+        ax.set_ylabel("Count")
+        st.pyplot(fig)
     st.caption("Normal is the largest class (about 45%), Quiet is about 30% and Crowded "
                "about 25%. No class is very rare, so accuracy is a reasonable measure, "
                "but we keep the class sizes in mind when we read the model results.")
@@ -215,9 +247,9 @@ with tab2:
     with c1:
         fig, ax = plt.subplots(figsize=(7, 4))
         sns.histplot(data=df, x="total_boardings", bins=40, log_scale=True,
-                     color="steelblue", ax=ax)
-        ax.axvline(700, color="green", linestyle="--", label="700 (Quiet / Normal)")
-        ax.axvline(2000, color="red", linestyle="--", label="2,000 (Normal / Crowded)")
+                     color=PRIMARY, ax=ax)
+        ax.axvline(700, color=CROWD_COLORS["Quiet"], linestyle="--", label="700 (Quiet / Normal)")
+        ax.axvline(2000, color=CROWD_COLORS["Crowded"], linestyle="--", label="2,000 (Normal / Crowded)")
         ax.set_title("Distribution of hourly boardings (log scale)")
         ax.set_xlabel("Total boardings in one hour (log scale)")
         ax.set_ylabel("Number of rows")
@@ -241,7 +273,7 @@ data into three groups that are not too small, so every class has enough example
     with c1:
         fig, ax = plt.subplots(figsize=(7, 4))
         sns.boxplot(data=df, x=TARGET, y="hour", order=CLASS_ORDER,
-                    hue=TARGET, palette="Set2", legend=False, ax=ax)
+                    hue=TARGET, palette=CROWD_COLORS, legend=False, ax=ax)
         ax.set_title("Hour of the day by crowd level")
         ax.set_xlabel("Crowd level (target)")
         ax.set_ylabel("Hour of the day (0–23)")
@@ -269,7 +301,7 @@ the **line** and the **day**.
     with c1:
         fig, ax = plt.subplots(figsize=(7, 4))
         sns.scatterplot(data=plot_df, x="hour", y="total_boardings", hue=TARGET,
-                        hue_order=CLASS_ORDER, palette="Set2", alpha=0.6, s=18, ax=ax)
+                        hue_order=CLASS_ORDER, palette=CROWD_COLORS, alpha=0.6, s=18, ax=ax)
         ax.set_yscale("log")
         ax.set_title(f"Hour vs. boardings ({road}, random sample)")
         ax.set_xlabel("Hour of the day")
@@ -410,7 +442,7 @@ variables, and we have only one (`hour`). Random Forest importance works with ca
         st.dataframe((importance * 100).round(1).rename("importance (%)"))
     with c2:
         fig, ax = plt.subplots(figsize=(7, 3.5))
-        sns.barplot(x=importance.values * 100, y=importance.index, color="steelblue", ax=ax)
+        sns.barplot(x=importance.values * 100, y=importance.index, color=PRIMARY, ax=ax)
         ax.set_title("Random Forest feature importance (training set)")
         ax.set_xlabel("Importance (%)")
         ax.set_ylabel("Predictor")
@@ -492,7 +524,7 @@ y_pred = model.predict(X_test)  # test set uses the same fitted steps""", langua
     with c1:
         cm = confusion_matrix(y_test, y_pred, labels=CLASS_ORDER)
         fig, ax = plt.subplots(figsize=(5, 4))
-        sns.heatmap(cm, annot=True, fmt="d", cmap="Blues",
+        sns.heatmap(cm, annot=True, fmt="d", cmap=sns.light_palette(PRIMARY, as_cmap=True),
                     xticklabels=CLASS_ORDER, yticklabels=CLASS_ORDER, ax=ax)
         ax.set_title("Confusion matrix (test set)")
         ax.set_xlabel("Predicted class")
@@ -547,13 +579,16 @@ with tab6:
         probabilities = pd.Series(model.predict_proba(user_input)[0],
                                   index=model.classes_).reindex(CLASS_ORDER)
 
-        icons = {"Quiet": "🟢", "Normal": "🟡", "Crowded": "🔴"}
-        st.success(f"### {icons[prediction]} Predicted crowd level: **{prediction}**")
-        st.markdown(f"Line **{line}** on **{day}** at **{hour:02d}:00**")
+        st.markdown(
+            f'<div class="result-card" style="background:{CROWD_COLORS[prediction]}">'
+            f'{ICONS[prediction]} Predicted crowd level: {prediction}'
+            f'<span>Line {line} · {day} · {hour:02d}:00 · '
+            f'confidence {probabilities[prediction]*100:.0f}%</span></div>',
+            unsafe_allow_html=True)
 
         fig, ax = plt.subplots(figsize=(6, 2.5))
         sns.barplot(x=probabilities.values * 100, y=probabilities.index,
-                    hue=probabilities.index, palette=["#66c2a5", "#ffd92f", "#fc8d62"],
+                    hue=probabilities.index, palette=CROWD_COLORS,
                     legend=False, ax=ax)
         ax.set_xlim(0, 100)
         ax.set_xlabel("Probability (%)")
