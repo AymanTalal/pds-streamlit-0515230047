@@ -1,6 +1,6 @@
 # İstanbul Public Transport Crowd Predictor
 
-**Student:** Ayman ___SURNAME___ · **Student number:** ___NUMBER___
+**Student:** Ayman Ramadan 
 **Course:** Programming for Data Science (YBSB3003) · Term Project · İstanbul University, MIS
 **App link:** ___https://....streamlit.app___
 
