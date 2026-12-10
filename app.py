@@ -15,6 +15,7 @@ from sklearn.metrics import accuracy_score, confusion_matrix, classification_rep
 # Page settings (must be the first Streamlit command)
 st.set_page_config(page_title="İstanbul Transit Crowd Predictor",
                    page_icon="🚌", layout="wide")
+sns.set_theme(style="whitegrid")   # one clean style for all charts
 
 
 # Load the data only once and keep it in memory (cache) -> the app stays fast
@@ -73,8 +74,10 @@ def train_model(X_train, y_train, features):
 df = load_data(os.path.getmtime(DATA_FILE))
 
 st.title("🚌 İstanbul Public Transport Crowd Predictor")
-st.write("Will a bus, metro or ferry line be **Quiet**, **Normal** or **Crowded** "
-         "on a given day and hour?")
+st.markdown("##### Will a bus, metro, tram or ferry line be 🟢 **Quiet**, 🟡 **Normal** "
+            "or 🔴 **Crowded** on a given day and hour?")
+st.caption("A machine-learning app built on İBB open data · Programming for Data Science "
+           "Term Project · İstanbul University, MIS")
 
 # Train the model once (cached) so its results can be shown in the sidebar on every tab
 X_train, X_test, y_train, y_test = split_data(df)
@@ -83,12 +86,45 @@ y_pred = model.predict(X_test[PREDICTORS])
 accuracy = accuracy_score(y_test, y_pred)
 error_rate = 1 - accuracy
 
-# Sidebar: model performance, visible next to every tab (incl. the prediction)
-st.sidebar.header("Model performance")
-st.sidebar.markdown("**Random Forest** (100 trees)  \nevaluated on the **test set** (20%)")
-st.sidebar.metric("Accuracy", f"{accuracy*100:.1f}%")
-st.sidebar.metric("Error rate (1 − accuracy)", f"{error_rate*100:.1f}%")
-st.sidebar.caption(f"Training rows: {len(X_train):,} · Test rows: {len(X_test):,}")
+# Key numbers at the top of the page
+k1, k2, k3, k4 = st.columns(4)
+k1.metric("Lines analysed", df["line_name"].nunique())
+k2.metric("Line-hours (rows)", f"{len(df):,}")
+k3.metric("Period", "Nov 2023")
+k4.metric("Model accuracy", f"{accuracy*100:.1f}%")
+st.divider()
+
+# ---------- Sidebar (visible on every tab) ----------
+with st.sidebar:
+    st.title("🚌 Transit Crowd Predictor")
+    st.caption("Predicting crowding on İstanbul public transport")
+
+    st.header("📊 Model performance")
+    st.markdown("**Random Forest** (100 trees), evaluated on the **test set** (20%)")
+    m1, m2 = st.columns(2)
+    m1.metric("Accuracy", f"{accuracy*100:.1f}%")
+    m2.metric("Error rate", f"{error_rate*100:.1f}%")
+    st.caption(f"Training rows: {len(X_train):,} · Test rows: {len(X_test):,}")
+
+    st.header("🚦 Crowd levels")
+    st.markdown("🟢 **Quiet**: fewer than 700 boardings / hour  \n"
+                "🟡 **Normal**: 700 – 2,000 boardings / hour  \n"
+                "🔴 **Crowded**: more than 2,000 boardings / hour")
+
+    st.header("🧭 How to use")
+    st.markdown("1. **Data Overview**: the problem and the data  \n"
+                "2. **Visualization**: patterns in the data  \n"
+                "3. **Pre-processing**: preparing the data  \n"
+                "4. **Feature Importance**: what matters most  \n"
+                "5. **Model**: training and results  \n"
+                "6. **Prediction**: try it yourself!")
+
+    st.header("ℹ️ About")
+    st.markdown("**Author:** Ayman  \n"
+                "**Course:** Programming for Data Science (YBSB3003)  \n"
+                "**University:** İstanbul University, MIS  \n"
+                "**Data:** [İBB Open Data Portal – Hourly Public Transport]"
+                "(https://data.ibb.gov.tr/dataset/hourly-public-transport-data-set)")
 
 # One tab per step of the workflow
 tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
